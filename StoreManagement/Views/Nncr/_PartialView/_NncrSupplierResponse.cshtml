@@ -21,6 +21,38 @@
         <dt>Supplier Remarks</dt>
         <dd class="nncr-readonly-block">@Model.VendorRemarks</dd>
     </div>
+    <div class="col-12 main-view-field">
+        <dt>Supplier Attachments</dt>
+        <dd>
+            @if (Model.ResponseAttachments == null || Model.ResponseAttachments.Count == 0)
+            {
+                <span class="nncr-muted">No attachments.</span>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var file in Model.ResponseAttachments)
+                    {
+                        // Opens in a new tab (images and PDFs show in the browser, other files download).
+                        string href = Url.Action("NncrAttachment", "Nncr", new { token = Model.ResponseToken, file = file.FileName, response = true });
+                        if (file.IsImage)
+                        {
+                            <a href="@href" target="_blank" rel="noopener" class="attach-thumb-btn" title="@file.DisplayName">
+                                <img src="@href" class="capa-thumb" alt="@file.DisplayName" loading="lazy">
+                            </a>
+                        }
+                        else
+                        {
+                            <a href="@href" target="_blank" rel="noopener" class="capa-thumb-file" title="@file.DisplayName">
+                                <span>@(System.IO.Path.GetExtension(file.DisplayName).TrimStart('.').ToUpperInvariant())</span>
+                                <small>@file.DisplayName</small>
+                            </a>
+                        }
+                    }
+                </div>
+            }
+        </dd>
+    </div>
     <div class="col-12 col-sm-6 main-view-field">
         <dt>Supplier</dt>
         <dd>@Model.SupplierName</dd>

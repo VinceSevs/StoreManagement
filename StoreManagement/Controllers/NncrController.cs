@@ -63,6 +63,59 @@ namespace IsseERP.Controllers
             return new NncrAttachmentService(Server.MapPath("~/App_Data/NncrAttachments"));
         }
 
+        // Files the supplier attached to its response: same layout, a separate root so they never mix with QA's.
+        private NncrAttachmentService ResponseAttachments()
+        {
+            return new NncrAttachmentService(Server.MapPath("~/App_Data/NncrAttachments/Responses"));
+        }
+
+        private static List<NncrNotificationService.EmailFile> EmailFilesOf(NncrAttachmentService attachments, string reportNumber)
+        {
+            return attachments.List(reportNumber)
+                .Select(a => new NncrNotificationService.EmailFile
+                {
+                    Path = attachments.Resolve(reportNumber, a.FileName),
+                    DisplayName = a.DisplayName
+                })
+                .Where(f => f.Path != null)
+                .ToList();
+        }
+
+        // The QA, IT and SCM group mailboxes (Web.config appSettings Nncr:QaGroupEmail / Nncr:ItGroupEmail /
+        // Nncr:ScmGroupEmail): who is told when an NNCR is filed and when the supplier responds.
+        // A key may hold several addresses separated by ';' or ','.
+        private static readonly string[] InternalGroupKeys = { "Nncr:QaGroupEmail", "Nncr:ItGroupEmail", "Nncr:ScmGroupEmail" };
+
+        private static List<string> InternalRecipients()
+        {
+            var list = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string key in InternalGroupKeys)
+            {
+                string value = System.Configuration.ConfigurationManager.AppSettings[key] ?? "";
+                foreach (var part in value.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string address = part.Trim();
+                    if (address.Contains("@") && seen.Add(address)) list.Add(address);
+                }
+            }
+            return list;
+        }
+
+        private string StatusUrl(NncrReport nncr)
+        {
+            return AbsoluteAction("NncrStatus", nncr.ResponseToken);
+        }
+
+        // Writes the "Emailed" / "Email Failed" entries of an internal notice (QA / IT / SCM) to the NNCR log.
+        private async Task LogNoticeResult(NncrReport nncr, NncrNotificationService.SendResult result, string what, int userId, string userName)
+        {
+            if (result.Sent.Count > 0)
+                await _nncrLog.Add(nncr.ReportNumber, NncrLogActions.Emailed, $"{nncr.ReportNumber} {what} emailed to the QA / IT / SCM groups ({string.Join(", ", result.Sent)})", userId, userName);
+            if (result.Problem != null)
+                await _nncrLog.Add(nncr.ReportNumber, NncrLogActions.EmailFailed, $"{nncr.ReportNumber} {what} not sent: {result.Problem}", userId, userName);
+        }
+
         private const string LogoPath = "~/Content/images/lead-logo.png";
 
         private NncrNotificationService.EmailMessage SupplierEmailPreview(NncrReport nncr, IList<string> recipients)
@@ -76,17 +129,9 @@ namespace IsseERP.Controllers
         // Emails every recipient their own link. The result says who was emailed and who was not.
         private NncrNotificationService.SendResult TrySendSupplierEmail(NncrReport nncr, IList<string> recipients)
         {
-            var attachments = Attachments();
-            var attachmentFiles = attachments.List(nncr.ReportNumber)
-                .Select(a => new NncrNotificationService.EmailFile
-                {
-                    Path = attachments.Resolve(nncr.ReportNumber, a.FileName),
-                    DisplayName = a.DisplayName
-                })
-                .Where(f => f.Path != null)
-                .ToList();
             return _notifier.SendSupplierEmail(nncr, recipients,
-                address => AbsoluteAction("NncrResponse", nncr.ResponseToken, address), Server.MapPath(LogoPath), attachmentFiles);
+                address => AbsoluteAction("NncrResponse", nncr.ResponseToken, address), Server.MapPath(LogoPath),
+                EmailFilesOf(Attachments(), nncr.ReportNumber));
         }
 
         // Writes the "Emailed" / "Email Failed" entries of a send to the NNCR log.
@@ -183,9 +228,15 @@ namespace IsseERP.Controllers
                 await _nncrLog.Add(nncr.ReportNumber, NncrLogActions.Filed, $"{nncr.ReportNumber} filed against {nncr.SupplierName}", user.UserID, user.DisplayName);
                 await LogEmailResult(nncr, sendResult, "sent", user);
 
+                // Separate FYI email (no Respond button) to the QA, IT and SCM departments.
+                var noticeResult = _notifier.SendFiledNotice(nncr, InternalRecipients(), StatusUrl(nncr), Server.MapPath(LogoPath), EmailFilesOf(Attachments(), nncr.ReportNumber));
+                await LogNoticeResult(nncr, noticeResult, "filing notice", user.UserID, user.DisplayName);
+
                 return Json(new
                 {
                     success = true,
+                    noticeSent = noticeResult.Problem == null,
+                    noticeError = noticeResult.Problem,
                     reportNumber = nncr.ReportNumber,
                     responseToken = nncr.ResponseToken,
                     attachmentError,
@@ -218,13 +269,17 @@ namespace IsseERP.Controllers
             ViewBag.RespondentIsContact = respondent != null;
 
             nncr.Attachments = Attachments().List(nncr.ReportNumber);
+            nncr.ResponseAttachments = ResponseAttachments().List(nncr.ReportNumber);
             return View(nncr);
         }
 
+        // Posted as multipart/form-data: the NncrSupplierResponseRequest fields plus optional "attachments" files.
         [AllowAnonymous]
         [HttpPost]
-        public async Task<JsonResult> SubmitResponse(NncrSupplierResponseRequest request)
+        public async Task<JsonResult> SubmitResponse(NncrSupplierResponseRequest request, IEnumerable<HttpPostedFileBase> attachments)
         {
+            var files = (attachments ?? Enumerable.Empty<HttpPostedFileBase>()).Where(f => f != null && f.ContentLength > 0).ToList();
+
             if (request == null || string.IsNullOrWhiteSpace(request.ResponseToken))
             {
                 Response.StatusCode = 400;
@@ -239,6 +294,21 @@ namespace IsseERP.Controllers
             {
                 Response.StatusCode = 400;
                 return Json(new { success = false, message = "Please enter your remarks." });
+            }
+
+            string fileError = null;
+            if (files.Count > NncrAttachmentService.MaxFiles)
+                fileError = $"You can attach up to {NncrAttachmentService.MaxFiles} files.";
+            else if (files.Any(f => !NncrAttachmentService.IsSupplierFileAllowed(f.FileName)))
+                fileError = "Only images, PDF, Word, Excel, CSV or text files can be attached.";
+            else if (files.Any(f => f.ContentLength > NncrAttachmentService.MaxFileBytes))
+                fileError = $"Each attachment must be {NncrAttachmentService.MaxFileBytes / (1024 * 1024)} MB or smaller.";
+            else if (files.Sum(f => (long)f.ContentLength) > NncrAttachmentService.MaxTotalBytes)
+                fileError = $"Attachments must total {NncrAttachmentService.MaxTotalBytes / (1024 * 1024)} MB or less.";
+            if (fileError != null)
+            {
+                Response.StatusCode = 400;
+                return Json(new { success = false, message = fileError });
             }
 
             var nncr = await _nncrRepo.GetByToken(request.ResponseToken);
@@ -269,7 +339,32 @@ namespace IsseERP.Controllers
             string respondedBy = string.IsNullOrWhiteSpace(respondent) ? nncr.SupplierName : respondent;
             await _capaLogService.AddLog($"{respondedBy} ({nncr.SupplierName}) responded to {nncr.ReportNumber} ({request.Decision})", "Submit NNCR Response", vendorId.Value);
             await _nncrLog.Add(nncr.ReportNumber, request.Decision == NncrDecisions.Approve ? NncrLogActions.Approved : NncrLogActions.Rejected, $"{respondedBy} {(request.Decision == NncrDecisions.Approve ? "approved" : "rejected")} {nncr.ReportNumber}", vendorId.Value, nncr.SupplierName);
-            return Json(new { success = true });
+
+            // The response is recorded; its attachments and the notice to staff must not undo that.
+            string attachmentError = null;
+            try
+            {
+                ResponseAttachments().Save(nncr.ReportNumber, files);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("NNCR response attachment save failed: " + ex);
+                attachmentError = "Your response was saved, but its attachments could not be saved. Please email them to LLII QA.";
+            }
+
+            try
+            {
+                // Re-read: the notice shows the answer as stored (status, decision, who responded, when).
+                var answered = await _nncrRepo.GetByToken(request.ResponseToken) ?? nncr;
+                var notice = _notifier.SendResponseNotice(answered, InternalRecipients(), await RecipientsFor(answered),
+                    StatusUrl(answered), Server.MapPath(LogoPath), EmailFilesOf(ResponseAttachments(), answered.ReportNumber));
+                await LogNoticeResult(answered, notice, "response notice", vendorId.Value, nncr.SupplierName);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("NNCR response notice failed: " + ex);
+            }
+            return Json(new { success = true, attachmentError });
         }
 
         [Authorize]
@@ -281,6 +376,7 @@ namespace IsseERP.Controllers
             if (nncr == null) return View("NncrResponseInvalid");
 
             nncr.Attachments = Attachments().List(nncr.ReportNumber);
+            nncr.ResponseAttachments = ResponseAttachments().List(nncr.ReportNumber);
             bool canViewLog = UserAccess.CanViewNncrLog(CurrentUser());
             ViewBag.CanViewLog = canViewLog;
             if (canViewLog) nncr.Logs = await _nncrLog.GetForReport(nncr.ReportNumber);
@@ -359,14 +455,15 @@ namespace IsseERP.Controllers
         // so access is by the NNCR's token. Images and PDFs open in the browser; anything
         // else is always downloaded so an uploaded file can't run as a page on this site.
         [AllowAnonymous]
-        public async Task<ActionResult> NncrAttachment(string token, string file)
+        public async Task<ActionResult> NncrAttachment(string token, string file, bool response = false)
         {
             var nncr = await _nncrRepo.GetByToken(token);
-            string path = nncr == null ? null : Attachments().Resolve(nncr.ReportNumber, file);
+            var store = response ? ResponseAttachments() : Attachments(); // supplier response files or QA's files
+            string path = nncr == null ? null : store.Resolve(nncr.ReportNumber, file);
             if (path == null) return HttpNotFound();
 
             // The file is stored under a renamed name; it is downloaded under the name it was uploaded with.
-            string shownName = Attachments().DisplayNameOf(nncr.ReportNumber, System.IO.Path.GetFileName(path));
+            string shownName = store.DisplayNameOf(nncr.ReportNumber, System.IO.Path.GetFileName(path));
             string contentType = MimeMapping.GetMimeMapping(path);
             bool inline = (contentType.StartsWith("image/") && contentType != "image/svg+xml") || contentType == "application/pdf";
             Response.AppendHeader("X-Content-Type-Options", "nosniff");

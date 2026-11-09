@@ -420,6 +420,12 @@ function showSupplierEmailPopup(result) {
 	if (!result.emailSent) {
 		html += '<div class="text-muted">You can send it again from the NNCR status page.</div>';
 	}
+	// The separate FYI email to the QA, IT and SCM departments.
+	if (result.noticeSent) {
+		html += '<div class="alert alert-success py-2 mt-2 mb-0"><i class="fa fa-check-circle"></i> A copy (without the Respond button) was emailed to the QA, IT and SCM departments.</div>';
+	} else if (result.noticeError) {
+		html += '<div class="alert alert-warning py-2 mt-2 mb-0"><i class="fa fa-exclamation-triangle"></i> QA / IT / SCM notice not sent: ' + escapeHtml(result.noticeError) + '</div>';
+	}
 	html += '</div>';
 
 	return Swal.fire({

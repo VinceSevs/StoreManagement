@@ -16,6 +16,17 @@ namespace IsseERP.Services
         // Keeps the whole request under IIS's default 30 MB request limit.
         public const int MaxTotalBytes = 25 * 1024 * 1024;
 
+        // The supplier response is filled in by an anonymous (token-only) visitor, so what it can
+        // upload is limited to ordinary evidence / document types. QA's own uploads are not limited.
+        public static readonly string[] SupplierAllowedExtensions =
+            { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".csv", ".txt" };
+
+        public static bool IsSupplierFileAllowed(string fileName)
+        {
+            string extension = (Path.GetExtension(fileName ?? "") ?? "").ToLowerInvariant();
+            return System.Array.IndexOf(SupplierAllowedExtensions, extension) >= 0;
+        }
+
         private readonly string _rootPhysicalPath;
 
         // rootPhysicalPath: Server.MapPath("~/App_Data/NncrAttachments")

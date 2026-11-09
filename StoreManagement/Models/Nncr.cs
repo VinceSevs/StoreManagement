@@ -109,6 +109,9 @@ namespace StoreManagement.Models
 
         public List<NncrAttachment> Attachments { get; set; } = new List<NncrAttachment>();
 
+        // Files the supplier attached to its response (kept apart from QA's Attachments).
+        public List<NncrAttachment> ResponseAttachments { get; set; } = new List<NncrAttachment>();
+
         // Activity log (dbo.tbl_NncrLog), newest first; filled for the status page.
         public List<NncrLogEntry> Logs { get; set; } = new List<NncrLogEntry>();
 
