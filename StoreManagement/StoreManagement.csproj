@@ -166,6 +166,7 @@
     <Compile Include="App_Data\CapaService.cs" />
     <Compile Include="App_Data\HelperService.cs" />
     <Compile Include="App_Data\InboundService.cs" />
+    <Compile Include="App_Data\NncrApiService.cs" />
     <Compile Include="App_Data\NncrAttachmentService.cs" />
     <Compile Include="App_Data\NncrNotificationService.cs" />
     <Compile Include="App_Data\ItemService.cs" />
@@ -271,6 +272,7 @@
     <Content Include="Scripts\capa\capa-list.js" />
     <Content Include="Scripts\capa\capa-response.js" />
     <Content Include="Scripts\capa\capa-status-pallet-tags.js" />
+    <Content Include="Scripts\capa\capa-response-pdf.js" />
     <Content Include="Scripts\capa\capa-status-pdf.js" />
     <Content Include="Scripts\capa\capa-status.js" />
     <Content Include="Scripts\capa\capa-verification.js" />
@@ -386,9 +388,7 @@
     <Content Include="Views\Nncr\NncrList.cshtml" />
     <Content Include="Views\Nncr\NncrStatus.cshtml" />
   </ItemGroup>
-  <ItemGroup>
-    <Folder Include="App_Data\CapaAttachments\" />
-  </ItemGroup>
+  <ItemGroup />
   <ItemGroup>
     <Content Include="Content\bootstrap.rtl.min.css.map" />
     <Content Include="Content\bootstrap.rtl.css.map" />

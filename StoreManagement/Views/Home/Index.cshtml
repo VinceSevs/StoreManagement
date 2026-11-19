@@ -7,7 +7,8 @@
 
     bool canDashboard = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.Dashboard);
     bool canCar = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.Car);
-    bool canNncr = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.Nncr);
+    bool canCarManage = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.CarManage);
+    bool canNncr =StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.Nncr);
     bool canComplaint = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.ComplaintReport);
     bool canPdfReceipt = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.PdfReceipt);
 }
@@ -38,10 +39,13 @@
                         <span class="dashboard-card-icon"><i class="fa fa-folder-open-o"></i></span>
                         <span class="dashboard-card-label">CAR List</span>
                     </a>
-                    <a href="@Url.Action("Quality", "Capa")" class="dashboard-card">
-                        <span class="dashboard-card-icon"><i class="fa fa-plus-square-o"></i></span>
-                        <span class="dashboard-card-label">CAR Report Form</span>
-                    </a>
+                    if (canCarManage)
+                    {
+                        <a href="@Url.Action("Quality", "Capa")" class="dashboard-card">
+                            <span class="dashboard-card-icon"><i class="fa fa-plus-square-o"></i></span>
+                            <span class="dashboard-card-label">CAR Report Form</span>
+                        </a>
+                    }
                 }
 
                 @if (canNncr)

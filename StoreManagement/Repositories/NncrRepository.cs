@@ -9,7 +9,7 @@ using StoreManagement.Models;
 namespace StoreManagement.Repositories
 {
     // NNCRs are rows of tbl_QualityIncidentHdr whose ReportNumber is NNCR-#### (CARs are CAR-#####).
-    // EventID is an IDENTITY column; the NNCR-#### number is assigned here inside a serializable transaction.
+    // EventID is an IDENTITY column; the NNCR-#### number is chosen in Insert.
     // The table has no NNCR-specific columns, so NNCR fields borrow CAR columns of a suitable type
     // (the CAR meaning of those columns is not used for NNCR rows, which CapaService never reads):
     //   IssuedBy                  = issuer's username (as a CAR)

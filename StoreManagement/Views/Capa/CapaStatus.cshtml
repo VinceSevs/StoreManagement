@@ -114,13 +114,16 @@
     </div>
 
     <div class="capa-sheet capa-actionbar is-plain is-end d-print-none">
-        @if (isAwaitingVerification)
+        @{
+            bool canManageCar = StoreManagement.Models.UserAccess.CanAccess(StoreManagement.Models.UserAccess.Current(Context), StoreManagement.Models.AppSection.CarManage);
+        }
+        @if (isAwaitingVerification && canManageCar)
         {
             <a href="@Url.Action("CapaVerification", "Capa")?token=@ViewBag.Capa.ResponseToken" class="btn main-form-save-btn">
                 <i class="fa fa-check-square-o"></i> Verify
             </a>
         }
-        else if (isCancel)
+        else if (isCancel && canManageCar)
         {
             <button type="button" class="btn main-form-save-btn" id="cancelCarBtn" onclick="cancelCar()">
                 Cancel CAR

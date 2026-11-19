@@ -64,6 +64,14 @@ namespace IsseERP.Services
             File.WriteAllText(Path.Combine(folder, NamesFile), JsonConvert.SerializeObject(names));
         }
 
+        // Removes an NNCR's whole folder, e.g. when the NNCR could not be filed after its files were saved.
+        public void DeleteAll(string reportNumber)
+        {
+            if (string.IsNullOrWhiteSpace(reportNumber)) return;
+            string folder = Path.Combine(_rootPhysicalPath, reportNumber);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+
         // Disk name -> name it was uploaded with. Missing (e.g. older NNCRs): the disk name is the original.
         private const string NamesFile = ".nncr-names.json";
 

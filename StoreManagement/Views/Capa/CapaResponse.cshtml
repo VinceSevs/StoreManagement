@@ -76,6 +76,30 @@
 
     </div>
 
+    <div class="capa-actionbar is-plain is-end">
+        <button type="button" class="btn main-outline-btn" id="downloadPdfBtn" onclick="downloadCapaResponsePdf()">
+            <i class="fa fa-download"></i> Download PDF
+        </button>
+    </div>
+
+    @{
+        string pdfStatusLabel = ViewBag.AlreadyResponded == true ? "Already Submitted"
+            : (ViewBag.Status == "Cancelled" ? "Cancelled" : "Awaiting Response");
+        string pdfStatusClass = ViewBag.AlreadyResponded == true ? "is-success"
+            : (ViewBag.Status == "Cancelled" ? "is-brand" : "is-warning");
+    }
+
+    <div id="capaResponsePrintArea">
+
+    <div class="capa-sheet-head">
+        <img src="@Url.Content("~/Content/images/icon-dark-LLII.png")" alt="LEAD Logistics Innovations, Inc.">
+        <div class="capa-sheet-title">
+            <div class="capa-sheet-eyebrow">CAR Response</div>
+            <h3>Reference: @ViewBag.Capa.ReportNumber</h3>
+        </div>
+        <span class="main-badge @pdfStatusClass">@pdfStatusLabel</span>
+    </div>
+
     @Html.Partial("~/Views/Capa/_PartialView/_CapaResponseSummary.cshtml")
 
     @if (ViewBag.AlreadyResponded == true)
@@ -193,7 +217,12 @@
                 </div>
             </div>
         </form>
+    }
 
+    </div>
+
+    @if (ViewBag.AlreadyResponded != true && ViewBag.Status != "Cancelled")
+    {
         <div class="capa-actionbar is-plain">
             <span id="submitStatus" class="me-auto small fw-semibold"></span>
             <button type="button" class="btn main-form-save-btn" id="submitBtn" onclick="submitResponse()">Submit Response</button>
@@ -224,8 +253,12 @@
 <script>
 window.CAPA_RESPONSE_DATA = {
 	responseToken: '@ViewBag.ResponseToken',
+	reportNumber: '@ViewBag.Capa.ReportNumber',
 	submitEndpoint: '@Url.Action("SubmitCapaResponse", "Capa")',
 	attachmentPhotos: @Html.Raw(photoListJson)
 };
 </script>
 <script src="@Url.Content("~/Scripts/capa/capa-response.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/capa/capa-response.js")).Ticks"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="@Url.Content("~/Scripts/capa/capa-response-pdf.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/capa/capa-response-pdf.js")).Ticks"></script>

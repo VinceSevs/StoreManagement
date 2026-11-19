@@ -52,6 +52,7 @@ namespace IsseERP.Controllers
             return View(reports);
         }
 
+        [SectionAccess(AppSection.CarManage)]
         public async Task<ActionResult> Quality()
         {
             List<Warehouse> warehouse = await _warehouseService.GetWarehouse();
@@ -170,6 +171,7 @@ namespace IsseERP.Controllers
         }
 
         [HttpPost]
+        [SectionAccess(AppSection.CarManage)]
         public async Task<JsonResult> SaveCapaReport()
         {
             // Without this IIS replaces our JSON 4xx/5xx bodies with its generic error page,
@@ -329,6 +331,7 @@ namespace IsseERP.Controllers
 
         [Authorize]
         [HttpPost]
+        [SectionAccess(AppSection.CarManage)]
         public async Task<JsonResult> Cancel(string token)
         {
             if (string.IsNullOrWhiteSpace(token))
@@ -488,6 +491,7 @@ namespace IsseERP.Controllers
         }
 
         [Authorize]
+        [SectionAccess(AppSection.CarManage)]
         [Route("capa-verification")]
         public async Task<ActionResult> CapaVerification(string token)
         {
@@ -532,6 +536,7 @@ namespace IsseERP.Controllers
 
         [Authorize]
         [HttpPost]
+        [SectionAccess(AppSection.CarManage)]
         public async Task<JsonResult> SubmitVerification(VerificationRequest request)
         {
             if (request == null || string.IsNullOrWhiteSpace(request.ResponseToken))

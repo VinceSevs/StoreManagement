@@ -17,7 +17,8 @@
     var currentUserProfile = StoreManagement.Models.UserAccess.Current(Context);
     bool canDashboard = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.Dashboard);
     bool canCar = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.Car);
-    bool canNncr = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.Nncr);
+    bool canCarManage = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.CarManage);
+    bool canNncr =StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.Nncr);
     bool canComplaint = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.ComplaintReport);
     bool canPdfReceipt = StoreManagement.Models.UserAccess.CanAccess(currentUserProfile, StoreManagement.Models.AppSection.PdfReceipt);
 }
@@ -57,7 +58,10 @@
                 </div>
                 <div class="sidebar-submenu" id="carSubmenu">
                     <a href="@Url.Action("CapaList", "Capa")" class="sidebar-sublink @subActive("Capa", "CapaList")">CAR List</a>
-                    <a href="@Url.Action("Quality", "Capa")" class="sidebar-sublink @subActive("Capa", "Quality")">CAR Report Form</a>
+                    @if (canCarManage)
+                    {
+                        <a href="@Url.Action("Quality", "Capa")" class="sidebar-sublink @subActive("Capa", "Quality")">CAR Report Form</a>
+                    }
                 </div>
             </div>
         }

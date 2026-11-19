@@ -203,6 +203,89 @@ namespace StoreManagement.Models
         public DateTime? DateOfIncident { get; set; }
     }
 
+    // An NNCR email as shown in the status-page preview.
+    public class NncrEmailMessage
+    {
+        public string To { get; set; }
+        public string Subject { get; set; }
+        public string BodyHtml { get; set; }
+        public string ResponseUrl { get; set; }
+    }
+
+    // A file to send with an email: where it is on disk, and the name it should show (the uploaded name).
+    public class NncrEmailFile
+    {
+        public string Path { get; set; }
+        public string DisplayName { get; set; }
+    }
+
+    // What a send did: who got the email and who did not (with why).
+    public class NncrSendResult
+    {
+        public List<string> Sent { get; } = new List<string>();
+        public List<string> Failed { get; } = new List<string>(); // "address (reason)"
+        public string Error { get; set; } // set when nothing could be attempted (no recipients / no SMTP setup)
+
+        // Null when every recipient was emailed, otherwise why not.
+        public string Problem =>
+            Error ?? (Failed.Count == 0 ? null : "The email could not be sent to: " + string.Join("; ", Failed));
+    }
+
+    // ---- LEADS API email contract: POST api/car-email/nncr/filed and api/car-email/nncr/status-changed ----
+    // The MVC app writes the NNCR row itself; the API only sends the emails.
+
+    // A file of the NNCR. FilePath is relative to NncrEmailRequest.AttachmentsRootPath,
+    // e.g. "NNCR-0011/NNCR-0011_01.jpg" (QA) or "Responses/NNCR-0011/NNCR-0011_01.pdf" (supplier).
+    public class NncrEmailAttachmentModel
+    {
+        public string FilePath { get; set; }
+        public string DisplayName { get; set; }  // the name it was uploaded with
+        public string ContentType { get; set; }
+    }
+
+    // The NNCR as the API needs it for the email bodies.
+    public class NncrEmailModel
+    {
+        public string ReportNumber { get; set; }
+        public string Status { get; set; }
+        public string IssuedBy { get; set; }
+        public string SupplierName { get; set; }
+        public string SiteWarehouseName { get; set; }
+        public string NonconformanceType { get; set; }
+        public string NonconformanceInterception { get; set; }
+        public string DetailsOfNonconformance { get; set; }
+        public string QARemarks { get; set; }
+        public DateTime? DateOfIncident { get; set; }
+        public DateTime? DateFiled { get; set; }
+        public DateTime? DueDate { get; set; }
+        public string SupplierDecision { get; set; }
+        public string VendorRemarks { get; set; }
+        public string RespondedEmail { get; set; }
+        public DateTime? RespondedDate { get; set; }
+        public string ClosedByName { get; set; }
+        public DateTime? ClosedDate { get; set; }
+        public List<NncrEmailAttachmentModel> Attachments { get; set; } = new List<NncrEmailAttachmentModel>();
+    }
+
+    // Body of POST api/car-email/nncr/filed.
+    public class NncrEmailRequest
+    {
+        public NncrEmailModel Nncr { get; set; }
+        public List<string> Recipients { get; set; } = new List<string>(); // the supplier's addresses
+        public string ResponseLink { get; set; }                           // the supplier's Respond link
+        public string AttachmentsRootPath { get; set; }                    // folder the attachment FilePaths are relative to
+    }
+
+    // Body of POST api/car-email/nncr/status-changed. Sent after the new status is already saved.
+    public class NncrStatusChangeRequest
+    {
+        public NncrEmailModel Nncr { get; set; }
+        public string Status { get; set; }      // the NEW status: Approved, Rejected or Closed
+        public string ChangedBy { get; set; }   // Approved/Rejected: supplier email (or name); Closed: the closer's username
+        public string Remarks { get; set; }     // Approved/Rejected: supplier remarks; Closed: null
+        public List<string> Recipients { get; set; } = new List<string>(); // the supplier's addresses
+    }
+
     public class NncrSupplierResponseRequest
     {
         public string ResponseToken { get; set; }

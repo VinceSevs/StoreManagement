@@ -7,6 +7,8 @@ namespace StoreManagement.Models
     {
         Dashboard,
         Car,
+        // Acting on CARs: the CAR Report Form, filing, cancelling and verifying. Car alone is view-only (CAR List + status).
+        CarManage,
         Nncr,
         ComplaintReport,
         PdfReceipt,
@@ -19,6 +21,7 @@ namespace StoreManagement.Models
         public const int AllAccessDepartment = 2;
         public const int QualityDepartment = 11;
         public const int ProcurementDepartment = 12;
+        public const int TransportationDepartment = 7;
 
         private const string CacheKey = "UserAccess.CurrentUser";
 
@@ -30,9 +33,12 @@ namespace StoreManagement.Models
             {
                 case AllAccessDepartment:
                     return true;
+                case TransportationDepartment:
+                    // Transportation only views the CAR List (and a CAR's status): no report form, cancel or verify.
+                    return section == AppSection.Car;
                 case QualityDepartment:
-                    // Quality gets CAR and NNCR. Dashboard, PCR and NCR are IT-only (AllAccessDepartment).
-                    return section == AppSection.Car || section == AppSection.Nncr;
+                    // Quality gets CAR (full) and NNCR. Dashboard, PCR and NCR are IT-only (AllAccessDepartment).
+                    return section == AppSection.Car || section == AppSection.CarManage || section == AppSection.Nncr;
                 case ProcurementDepartment:
                     return section == AppSection.PdfReceipt;
                 default:
@@ -79,7 +85,7 @@ namespace StoreManagement.Models
             }
             return context.Items[CacheKey] as Login;
         }
-
+        //Landing page
         // Landing page (action, controller) for the user's department; null when they can access nothing.
         public static string[] HomeRoute(Login user)
         {

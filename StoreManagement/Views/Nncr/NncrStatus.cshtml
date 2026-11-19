@@ -5,7 +5,7 @@
     bool isResponded = Model.HasSupplierResponse;
     bool isClosed = Model.Status == NncrStatuses.Closed;
     bool canClose = (ViewBag.CanClose as bool? ?? false) && Model.IsReadyToClose;
-    var email = ViewBag.SupplierEmail as IsseERP.Services.NncrNotificationService.EmailMessage;
+    var email = ViewBag.SupplierEmail as StoreManagement.Models.NncrEmailMessage;
 
     string badgeText = Model.StatusLabel;
     string badgeClass = Model.StatusKey == "awaiting" ? "is-info"

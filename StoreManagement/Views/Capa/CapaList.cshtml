@@ -203,10 +203,13 @@
             </button>
         </div>
 
-        <a href="@Url.Action("Quality", "Capa")" class="btn main-list-add-btn" title="Raise a new CAR">
-            <i class="fa fa-plus"></i>
-            <span class="main-list-add-btn-text">New CAR</span>
-        </a>
+        @if (StoreManagement.Models.UserAccess.CanAccess(StoreManagement.Models.UserAccess.Current(Context), StoreManagement.Models.AppSection.CarManage))
+        {
+            <a href="@Url.Action("Quality", "Capa")" class="btn main-list-add-btn" title="Raise a new CAR">
+                <i class="fa fa-plus"></i>
+                <span class="main-list-add-btn-text">New CAR</span>
+            </a>
+        }
 
     </div>
 

@@ -371,7 +371,7 @@ async function submitNncrForm() {
 				await Swal.fire({ icon: 'warning', title: 'Attachments not saved', text: result.attachmentError, confirmButtonColor: NNCR_BRAND_COLOR });
 			}
 
-			var done = await showSupplierEmailPopup(result);
+			var done = await showFiledPopup(result);
 			if (done.isDenied && result.responseToken) {
 				window.location.href = nncrConfig().statusUrl + '?token=' + encodeURIComponent(result.responseToken);
 				setSaving(false);
@@ -395,44 +395,20 @@ async function submitNncrForm() {
 	}
 }
 
-/* ---------- Supplier email popup ---------- */
-// After filing, tells QA who the NNCR was emailed to (and who it could not be emailed to).
-// result = the SaveNncr response: { reportNumber, emailSent, emailError, emailedTo[], emailFailed[] }.
+/* ---------- Filed popup ---------- */
+// After filing. The emails (supplier, and the QA / IT / SCM group copy) are sent by the API after
+// SaveNncr has replied, so this only confirms the filing. Whether they went out is in the NNCR log
+// on the status page (IT only); the status page also has the re-send button.
+// result = the SaveNncr response: { reportNumber, responseToken, attachmentError }.
 // Confirm = file another, Deny = open the NNCR status page.
-function showSupplierEmailPopup(result) {
-	var sent = result.emailedTo || [];
-	var failed = result.emailFailed || [];
-
-	function list(items) {
-		return '<ul class="mb-0 ps-3">' + items.map(function (i) { return '<li class="font-mono">' + escapeHtml(i) + '</li>'; }).join('') + '</ul>';
-	}
-
-	var html = '<div class="text-start small">';
-	if (sent.length) {
-		html += '<div class="alert alert-success py-2 mb-2"><i class="fa fa-check-circle"></i> Emailed to ' + sent.length +
-			' recipient' + (sent.length === 1 ? '' : 's') + ':' + list(sent) + '</div>';
-	}
-	if (failed.length) {
-		html += '<div class="alert alert-warning py-2 mb-2"><i class="fa fa-exclamation-triangle"></i> Not emailed to:' + list(failed) + '</div>';
-	} else if (!sent.length) {
-		html += '<div class="alert alert-warning py-2 mb-2"><i class="fa fa-exclamation-triangle"></i> Email not sent: ' + escapeHtml(result.emailError || 'unknown reason') + '</div>';
-	}
-	if (!result.emailSent) {
-		html += '<div class="text-muted">You can send it again from the NNCR status page.</div>';
-	}
-	// The separate FYI email to the QA, IT and SCM departments.
-	if (result.noticeSent) {
-		html += '<div class="alert alert-success py-2 mt-2 mb-0"><i class="fa fa-check-circle"></i> A copy (without the Respond button) was emailed to the QA, IT and SCM departments.</div>';
-	} else if (result.noticeError) {
-		html += '<div class="alert alert-warning py-2 mt-2 mb-0"><i class="fa fa-exclamation-triangle"></i> QA / IT / SCM notice not sent: ' + escapeHtml(result.noticeError) + '</div>';
-	}
-	html += '</div>';
-
+function showFiledPopup(result) {
 	return Swal.fire({
-		icon: result.emailSent ? 'success' : 'warning',
+		icon: 'success',
 		title: 'NNCR ' + escapeHtml(result.reportNumber) + ' filed',
-		html: html,
-		width: 640,
+		html: '<div class="text-start small">' +
+			'<div class="alert alert-success py-2 mb-0"><i class="fa fa-check-circle"></i> ' +
+			'The supplier and the QA, IT and SCM groups are being notified by email.</div></div>',
+		width: 520,
 		showDenyButton: true,
 		confirmButtonText: 'File another',
 		denyButtonText: 'View status',

@@ -21,11 +21,12 @@ namespace IsseERP.Controllers
     // authenticated (token only), so SectionAccess is applied per action instead of on the class.
     public class NncrController : BaseController
     {
-        private const int MaxChecklistLength = 500; // NonconformanceType / NonconformanceInterception columns
+        private const int MaxChecklistLength = 500; 
 
         private readonly NncrRepository _nncrRepo = new NncrRepository();
         private readonly NncrLogRepository _nncrLog = new NncrLogRepository();
-        private readonly NncrNotificationService _notifier = new NncrNotificationService();
+        private readonly NncrNotificationService _notifier = new NncrNotificationService(); 
+        private readonly NncrApiService _nncrApi = new NncrApiService();
         private readonly WarehouseService _warehouseService = new WarehouseService();
         private readonly VendorService _vendorService = new VendorService();
         private readonly CapaLogService _capaLogService = new CapaLogService();
@@ -69,10 +70,10 @@ namespace IsseERP.Controllers
             return new NncrAttachmentService(Server.MapPath("~/App_Data/NncrAttachments/Responses"));
         }
 
-        private static List<NncrNotificationService.EmailFile> EmailFilesOf(NncrAttachmentService attachments, string reportNumber)
+        private static List<NncrEmailFile> EmailFilesOf(NncrAttachmentService attachments, string reportNumber)
         {
             return attachments.List(reportNumber)
-                .Select(a => new NncrNotificationService.EmailFile
+                .Select(a => new NncrEmailFile
                 {
                     Path = attachments.Resolve(reportNumber, a.FileName),
                     DisplayName = a.DisplayName
@@ -81,67 +82,103 @@ namespace IsseERP.Controllers
                 .ToList();
         }
 
-        // The QA, IT and SCM group mailboxes (Web.config appSettings Nncr:QaGroupEmail / Nncr:ItGroupEmail /
-        // Nncr:ScmGroupEmail): who is told when an NNCR is filed and when the supplier responds.
-        // A key may hold several addresses separated by ';' or ','.
-        private static readonly string[] InternalGroupKeys = { "Nncr:QaGroupEmail", "Nncr:ItGroupEmail", "Nncr:ScmGroupEmail" };
-
-        private static List<string> InternalRecipients()
+        private NncrEmailMessage SupplierEmailPreview(NncrReport nncr, IList<string> recipients)
         {
-            var list = new List<string>();
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string key in InternalGroupKeys)
-            {
-                string value = System.Configuration.ConfigurationManager.AppSettings[key] ?? "";
-                foreach (var part in value.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries))
-                {
-                    string address = part.Trim();
-                    if (address.Contains("@") && seen.Add(address)) list.Add(address);
-                }
-            }
-            return list;
-        }
-
-        private string StatusUrl(NncrReport nncr)
-        {
-            return AbsoluteAction("NncrStatus", nncr.ResponseToken);
-        }
-
-        // Writes the "Emailed" / "Email Failed" entries of an internal notice (QA / IT / SCM) to the NNCR log.
-        private async Task LogNoticeResult(NncrReport nncr, NncrNotificationService.SendResult result, string what, int userId, string userName)
-        {
-            if (result.Sent.Count > 0)
-                await _nncrLog.Add(nncr.ReportNumber, NncrLogActions.Emailed, $"{nncr.ReportNumber} {what} emailed to the QA / IT / SCM groups ({string.Join(", ", result.Sent)})", userId, userName);
-            if (result.Problem != null)
-                await _nncrLog.Add(nncr.ReportNumber, NncrLogActions.EmailFailed, $"{nncr.ReportNumber} {what} not sent: {result.Problem}", userId, userName);
-        }
-
-        private const string LogoPath = "~/Content/images/lead-logo.png";
-
-        private NncrNotificationService.EmailMessage SupplierEmailPreview(NncrReport nncr, IList<string> recipients)
-        {
-            string logoUrl = new Uri(Request.Url, Url.Content(LogoPath)).AbsoluteUri;
             string first = recipients.FirstOrDefault();
             var attachmentNames = Attachments().List(nncr.ReportNumber).Select(a => a.DisplayName).ToList();
-            return _notifier.BuildSupplierEmail(nncr, recipients, AbsoluteAction("NncrResponse", nncr.ResponseToken, first), logoUrl, attachmentNames);
+            return _notifier.BuildSupplierEmail(nncr, recipients, AbsoluteAction("NncrResponse", nncr.ResponseToken, first), attachmentNames);
         }
 
         // Emails every recipient their own link. The result says who was emailed and who was not.
-        private NncrNotificationService.SendResult TrySendSupplierEmail(NncrReport nncr, IList<string> recipients)
+        private NncrSendResult TrySendSupplierEmail(NncrReport nncr, IList<string> recipients)
         {
             return _notifier.SendSupplierEmail(nncr, recipients,
-                address => AbsoluteAction("NncrResponse", nncr.ResponseToken, address), Server.MapPath(LogoPath),
+                address => AbsoluteAction("NncrResponse", nncr.ResponseToken, address),
                 EmailFilesOf(Attachments(), nncr.ReportNumber));
         }
 
         // Writes the "Emailed" / "Email Failed" entries of a send to the NNCR log.
-        private async Task LogEmailResult(NncrReport nncr, NncrNotificationService.SendResult result, string verb, Login user)
+        private async Task LogEmailResult(NncrReport nncr, NncrSendResult result, string verb, Login user)
         {
             int userId = user?.UserID ?? 0;
             if (result.Sent.Count > 0)
                 await _nncrLog.Add(nncr.ReportNumber, NncrLogActions.Emailed, $"{nncr.ReportNumber} supplier email {verb} to {string.Join(", ", result.Sent)}", userId, user?.DisplayName);
             if (result.Problem != null)
                 await _nncrLog.Add(nncr.ReportNumber, NncrLogActions.EmailFailed, $"{nncr.ReportNumber} supplier email not sent: {result.Problem}", userId, user?.DisplayName);
+        }
+
+        // The "Emailed" / "Email Failed" entry for an email sent through the LEADS API.
+        private async Task LogApiEmail(NncrReport nncr, string problem, string what, int userId, string userName)
+        {
+            if (problem == null)
+                await _nncrLog.Add(nncr.ReportNumber, NncrLogActions.Emailed, $"{nncr.ReportNumber} {what} sent through the LEADS API", userId, userName);
+            else
+                await _nncrLog.Add(nncr.ReportNumber, NncrLogActions.EmailFailed, $"{nncr.ReportNumber} {what} not sent: {problem}", userId, userName);
+        }
+
+        // The filing emails (supplier with the Respond button, QA / IT / SCM group copy) are sent by the LEADS API.
+        // They are sent after SaveNncr has replied: waiting for them kept the form on "Saving…" long enough
+        // for a dropped connection or an impatient re-submit to file the same NNCR twice.
+        // The outcome goes to the NNCR log (the status page can re-send the supplier email).
+        private void QueueFiledEmails(NncrReport nncr, Login user)
+        {
+            // Everything that needs the request is read here; the background work has no HttpContext.
+            nncr.Attachments = Attachments().List(nncr.ReportNumber);
+            string responseLink = AbsoluteAction("NncrResponse", nncr.ResponseToken);
+            string attachmentsRoot = Server.MapPath("~/App_Data/NncrAttachments");
+            int userId = user.UserID;
+            string userName = user.DisplayName;
+
+            System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(ct => SendFiledEmails(nncr, responseLink, attachmentsRoot, userId, userName));
+        }
+
+        // Runs outside the request, so it uses its own services instead of the controller's. Never throws.
+        private static async Task SendFiledEmails(NncrReport nncr, string responseLink, string attachmentsRoot, int userId, string userName)
+        {
+            string problem;
+            try
+            {
+                var recipients = await new NncrRepository().GetSupplierRecipients(nncr.IssuedToSupplier);
+                problem = await new NncrApiService().NotifyFiled(nncr, recipients, responseLink, attachmentsRoot);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+                problem = ex.Message;
+            }
+
+            try
+            {
+                var log = new NncrLogRepository();
+                if (problem == null)
+                    await log.Add(nncr.ReportNumber, NncrLogActions.Emailed, $"{nncr.ReportNumber} filing emails sent through the LEADS API", userId, userName);
+                else
+                    await log.Add(nncr.ReportNumber, NncrLogActions.EmailFailed, $"{nncr.ReportNumber} filing emails not sent: {problem}", userId, userName);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+            }
+        }
+
+        // The status-change email (Approved / Rejected / Closed) is sent by the LEADS API: staff groups To,
+        // supplier recipients on CC. Never throws: the status is already saved.
+        private async Task NotifyStatusChanged(string token, string status, string changedBy, string remarks, int userId, string userName)
+        {
+            try
+            {
+                var nncr = await _nncrRepo.GetByToken(token); // reloaded: it now carries the new status
+                if (nncr == null) return;
+                nncr.Attachments = Attachments().List(nncr.ReportNumber);
+                nncr.ResponseAttachments = ResponseAttachments().List(nncr.ReportNumber);
+                var recipients = await RecipientsFor(nncr);
+                string problem = await _nncrApi.NotifyStatusChanged(nncr, status, changedBy, remarks, recipients);
+                await LogApiEmail(nncr, problem, status + " notice", userId, userName);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+            }
         }
 
         [Authorize]
@@ -202,13 +239,16 @@ namespace IsseERP.Controllers
 
             try
             {
-                var (saved, duplicateError) = await _nncrRepo.Insert(request, user.UserID);
+                // The row is written here (number, token and dates chosen in Insert); the LEADS API then
+                // sends the filing emails, after this action has replied (QueueFiledEmails).
+                var (saved, insertError) = await _nncrRepo.Insert(request, user.UserID);
                 if (saved == null)
                 {
                     Response.StatusCode = 409;
-                    return Json(new { success = false, message = duplicateError });
+                    return Json(new { success = false, message = insertError });
                 }
 
+                // The NNCR is filed from here on: a failed attachment save or email is reported, never undone.
                 string attachmentError = null;
                 try
                 {
@@ -220,31 +260,24 @@ namespace IsseERP.Controllers
                     attachmentError = "The NNCR was saved, but its attachments could not be saved: " + ex.Message;
                 }
 
-                var nncr = await _nncrRepo.GetByToken(saved.ResponseToken) ?? saved;
-                var recipients = await RecipientsFor(nncr);
-                var sendResult = TrySendSupplierEmail(nncr, recipients);
-                string emailError = sendResult.Problem;
+                var nncr = await _nncrRepo.GetByToken(saved.ResponseToken);
+                if (nncr == null)
+                {
+                    throw new Exception("NNCR " + saved.ReportNumber + " was saved but could not be read back.");
+                }
+
                 await _capaLogService.AddLog($"Filed {nncr.ReportNumber}", "Submit NNCR", user.UserID);
                 await _nncrLog.Add(nncr.ReportNumber, NncrLogActions.Filed, $"{nncr.ReportNumber} filed against {nncr.SupplierName}", user.UserID, user.DisplayName);
-                await LogEmailResult(nncr, sendResult, "sent", user);
 
-                // Separate FYI email (no Respond button) to the QA, IT and SCM departments.
-                var noticeResult = _notifier.SendFiledNotice(nncr, InternalRecipients(), StatusUrl(nncr), Server.MapPath(LogoPath), EmailFilesOf(Attachments(), nncr.ReportNumber));
-                await LogNoticeResult(nncr, noticeResult, "filing notice", user.UserID, user.DisplayName);
+                // Not awaited: the reply goes back now and the emails follow in the background.
+                QueueFiledEmails(nncr, user);
 
                 return Json(new
                 {
                     success = true,
-                    noticeSent = noticeResult.Problem == null,
-                    noticeError = noticeResult.Problem,
                     reportNumber = nncr.ReportNumber,
                     responseToken = nncr.ResponseToken,
-                    attachmentError,
-                    emailSent = emailError == null,
-                    emailError,
-                    emailedTo = sendResult.Sent,
-                    emailFailed = sendResult.Failed,
-                    email = SupplierEmailPreview(nncr, recipients)
+                    attachmentError
                 });
             }
             catch (Exception ex)
@@ -352,18 +385,9 @@ namespace IsseERP.Controllers
                 attachmentError = "Your response was saved, but its attachments could not be saved. Please email them to LLII QA.";
             }
 
-            try
-            {
-                // Re-read: the notice shows the answer as stored (status, decision, who responded, when).
-                var answered = await _nncrRepo.GetByToken(request.ResponseToken) ?? nncr;
-                var notice = _notifier.SendResponseNotice(answered, InternalRecipients(), await RecipientsFor(answered),
-                    StatusUrl(answered), Server.MapPath(LogoPath), EmailFilesOf(ResponseAttachments(), answered.ReportNumber));
-                await LogNoticeResult(answered, notice, "response notice", vendorId.Value, nncr.SupplierName);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceError("NNCR response notice failed: " + ex);
-            }
+            // After the attachments are saved, so the API's email can include them.
+            await NotifyStatusChanged(request.ResponseToken, NncrStatuses.FromDecision(request.Decision),
+                respondedBy, request.VendorRemarks.Trim(), vendorId.Value, nncr.SupplierName);
             return Json(new { success = true, attachmentError });
         }
 
@@ -448,6 +472,11 @@ namespace IsseERP.Controllers
             var nncr = await _nncrRepo.GetByToken(request.ResponseToken);
             await _capaLogService.AddLog($"Closed {nncr?.ReportNumber}", "Close NNCR", user.UserID);
             await _nncrLog.Add(nncr?.ReportNumber, NncrLogActions.Closed, $"{nncr?.ReportNumber} closed", user.UserID, user.DisplayName);
+
+            if (nncr != null)
+            {
+                await NotifyStatusChanged(request.ResponseToken, NncrStatuses.Closed, user.Username, null, user.UserID, user.DisplayName);
+            }
             return Json(new { success = true });
         }
 
