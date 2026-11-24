@@ -1,7 +1,7 @@
 /* Dashboard: LEADS dashboard-card look for the KPI tiles and section cards.
    Hero, toolbar, badges and tokens come from main.css / sidebar.css. */
 
-/* ---- Filters (toolbar) ------------------------------------------------- */
+/* filter (toolbar) */
 
 .dash-toolbar {
     justify-content: flex-end;
@@ -38,7 +38,7 @@
         box-shadow: 0 0 0 3px var(--main-red-ring);
     }
 
-/* ---- Sections ---------------------------------------------------------- */
+/* section */
 
 .dash-section {
     margin-bottom: 28px;
@@ -108,7 +108,7 @@
         color: #ffffff;
     }
 
-/* ---- KPI tiles --------------------------------------------------------- */
+/* kpi tiles */
 
 .dash-kpi-grid {
     display: grid;
@@ -199,7 +199,8 @@ a.dash-kpi:hover {
     .dash-kpi-delta .is-down { color: #15803d; }
     .dash-kpi-delta .is-flat { color: #6b7280; }
 
-/* ---- Cards ------------------------------------------------------------- */
+/* cards*/
+
 
 .dash-card {
     display: flex;

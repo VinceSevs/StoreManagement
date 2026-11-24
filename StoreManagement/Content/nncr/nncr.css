@@ -1,10 +1,7 @@
 /* NNCR module (Views/Nncr/*): only what main.css does not cover.
    List page, hero, toolbar, table, badges and buttons come from main.css. */
 
-
-/* =========================================
-   TONES (shared by the stat cards)
-   ========================================= */
+/* tones (shared by the stat cards)*/
 
 .nncr-stat {
     --nncr-tone: #6b7280;
@@ -31,10 +28,7 @@
         --nncr-tone-bg: rgba(22, 163, 74, 0.13);
     }
 
-
-/* =========================================
-   LIST PAGE: STATUS SUMMARY
-   ========================================= */
+/* list page: status summary*/
 
 .nncr-stats {
     display: grid;
@@ -107,10 +101,7 @@
     line-height: 1.3;
 }
 
-
-/* =========================================
-   LIST PAGE: TOOLBAR EXTRAS
-   ========================================= */
+/* list page: toolbar extras*/
 
 .main-list-status.nncr-supplier-filter {
     flex: 0 0 220px;
@@ -153,10 +144,7 @@
     font-size: 13px;
 }
 
-
-/* =========================================
-   LIST PAGE: TABLE
-   ========================================= */
+/* list page: table*/
 
 .nncr-table thead th.sortable {
     cursor: pointer;
@@ -279,10 +267,7 @@ a.main-chip.nncr-no-link {
         box-shadow: 0 0 0 3px var(--main-red-ring);
     }
 
-
-/* =========================================
-   DETAIL / FORM PAGES (Status, Response, Quality)
-   ========================================= */
+/* detail / form pages (staus, response, quality) */
 
 .nncr-doc {
     max-width: 860px;
@@ -449,8 +434,7 @@ a.main-chip.nncr-no-link {
         color: #15803d !important;
     }
 
-
-/* ---- Progress strip: Filed > Supplier response (Approved / Rejected) > Closed ---- */
+/* progress strip: filed > supplier response (approved / rejected) closed*/
 
 .nncr-progress {
     display: flex;
@@ -532,8 +516,7 @@ a.main-chip.nncr-no-link {
         font-weight: 600;
     }
 
-
-/* ---- Paper-form checklists (Type of non-conformance / Interception) ---- */
+/* paper form checklists (type of non-conformance / interception) */
 
 .nncr-checklist-title {
     margin-bottom: 6px;
@@ -626,8 +609,7 @@ a.main-chip.nncr-no-link {
         vertical-align: bottom;
     }
 
-
-/* ---- Attachments ---- */
+/* attachments*/
 
 .nncr-attachment-list {
     display: flex;
@@ -686,9 +668,7 @@ a.main-chip.nncr-no-link {
 }
 
 
-/* =========================================
-   QUALITY FORM (filing)
-   ========================================= */
+/* quality form (filing) */
 
 .nncr-head-fields {
     display: flex;
@@ -916,9 +896,7 @@ a.main-chip.nncr-no-link {
     }
 
 
-/* =========================================
-   RESPONSE PAGE (supplier-facing)
-   ========================================= */
+/* response page (supplier facing) */
 
 .nncr-response-form .main-form-group:last-child {
     margin-bottom: 0;
@@ -1005,9 +983,7 @@ a.main-chip.nncr-no-link {
     }
 
 
-/* =========================================
-   RESPONSIVE
-   ========================================= */
+/* responsive */
 
 @media (max-width: 991px) {
 
@@ -1087,9 +1063,7 @@ a.main-chip.nncr-no-link {
 }
 
 
-/* =========================================
-   PRINT (Quality form: window.print)
-   ========================================= */
+/* print: quality form */
 
 @media print {
 
@@ -1118,7 +1092,8 @@ a.main-chip.nncr-no-link {
     }
 }
 
-/* ---------- Activity log (status page) ---------- */
+/* activity log (status page) */
+
 .nncr-log-wrap {
     margin-top: 16px;
 }

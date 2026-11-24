@@ -187,7 +187,7 @@
         }
 
         var headers = [
-            'Date of Incident', 'Date Filed', 'Due Date', 'NNCR No.', 'Status', 'Supplier', 'Site Warehouse',
+            'NNCR No.', 'Status', 'Date of Incident', 'Date Filed', 'Due Date', 'Supplier', 'Site Warehouse',
             'Type of Non-conformance', 'Interception', 'Details of the Non-conformance',
             'QA Remarks', 'Issued By', 'Supplier Decision', 'Supplier Remarks',
             'Responded By', 'Responded Date', 'Closed By', 'Closed Date'
@@ -196,7 +196,7 @@
         var rows = state.matching.map(function (row) {
             var d = DATA.rows[parseInt(row.getAttribute('data-index'), 10)] || {};
             return [
-                d.dateOfIncident, d.dateFiled, d.dueDate, d.reportNumber, d.status, d.supplier, d.siteWarehouse,
+                d.reportNumber, d.status, d.dateOfIncident, d.dateFiled, d.dueDate, d.supplier, d.siteWarehouse,
                 d.nonconformanceType, d.interception, d.details,
                 d.qaRemarks, d.issuedBy, d.supplierDecision, d.vendorRemarks,
                 d.respondedBy, d.respondedDate, d.closedBy, d.closedDate
@@ -205,7 +205,7 @@
 
         var worksheet = XLSX.utils.aoa_to_sheet([headers].concat(rows));
         worksheet['!cols'] = [
-            { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 22 }, { wch: 28 }, { wch: 22 },
+            { wch: 16 }, { wch: 22 }, { wch: 14 }, { wch: 14 }, { wch: 14 },  { wch: 28 }, { wch: 22 },
             { wch: 30 }, { wch: 30 }, { wch: 50 },
             { wch: 36 }, { wch: 20 }, { wch: 16 }, { wch: 36 },
             { wch: 28 }, { wch: 20 }, { wch: 20 }, { wch: 20 }

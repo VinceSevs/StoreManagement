@@ -10,7 +10,7 @@
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
-/* ---- Upload drop zone ---------------------------------------------------- */
+/* upload drop zone */
 
 .rcpt-drop {
     position: relative;
@@ -82,7 +82,7 @@
     font-size: 12.5px;
 }
 
-/* ---- Account + summary tiles --------------------------------------------- */
+/* accoun + summary tiles*/
 
 .rcpt-account-name {
     color: #17191D;
@@ -150,7 +150,7 @@
             color: #ffffff;
         }
 
-/* ---- Toolbar + tabs ------------------------------------------------------- */
+/* toolbar + tabs */
 
 .rcpt-toolbar {
     display: flex;

@@ -5,9 +5,7 @@
    ========================================= */
 
 
-/* =========================================
-   PAGE WRAPPERS
-   ========================================= */
+/* page wrappers*/
 
 /* Form / detail pages: a centered column under the hero */
 .capa-page {
@@ -64,9 +62,7 @@
 }
 
 
-/* =========================================
-   LIST PAGE: status summary cards
-   ========================================= */
+/* list page: status summary cards*/
 
 .capa-stat-grid {
     display: grid;
@@ -143,9 +139,7 @@
 }
 
 
-/* =========================================
-   LIST PAGE: toolbar extras and table
-   ========================================= */
+/* list page: toolbar extras and table */
 
 .capa-toolbar-filter {
     flex: 0 0 190px;
@@ -397,9 +391,7 @@
     }
 
 
-/* =========================================
-   FORM / DETAIL CARDS
-   ========================================= */
+/* form / detail cards */
 
 .capa-card {
     margin-bottom: 16px;
@@ -878,9 +870,7 @@
 }
 
 
-/* =========================================
-   AUTOCOMPLETE (item search)
-   ========================================= */
+/* auto complete (item search) */
 
 .autocomplete-wrap {
     position: relative;
@@ -912,9 +902,7 @@
     }
 
 
-/* =========================================
-   ATTACHMENTS
-   ========================================= */
+/* attachments */
 
 .capa-attach-thumb {
     position: relative;
@@ -1046,11 +1034,7 @@
     }
 
 
-/* =========================================
-   STATUS PAGE: printable sheet and PDF export
-   (capa-status-pdf.js clones .capa-sheet into <body>, so nothing here
-   may depend on an ancestor)
-   ========================================= */
+/* status page: printable sheet and pdf export */
 
 .capa-sheet {
     max-width: 820px;
@@ -1121,9 +1105,7 @@
 }
 
 
-/* =========================================
-   LIGHTBOX (photo preview)
-   ========================================= */
+/* lightbox (photo preview) */
 
 .lightbox-overlay {
     display: none;
@@ -1195,9 +1177,7 @@
 }
 
 
-/* =========================================
-   INTRO.JS TOUR (scoped to the CAR form tour)
-   ========================================= */
+/* tour */
 
 .capa-tour-tooltip.introjs-tooltip {
     max-width: 380px;
@@ -1355,9 +1335,7 @@
 }
 
 
-/* =========================================
-   RESPONSIVE
-   ========================================= */
+/* responsive */
 
 @media (max-width: 991px) {
 

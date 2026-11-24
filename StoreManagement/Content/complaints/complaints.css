@@ -107,9 +107,7 @@
 }
 
 
-/* =========================================
-   LIST: PAGINATION
-   ========================================= */
+/* list: pagination */
 
 .complaints-page-jump {
     display: flex;
@@ -147,9 +145,7 @@
 }
 
 
-/* =========================================
-   DETAILS
-   ========================================= */
+/* details */
 
 .complaints-actions {
     display: flex;
@@ -268,9 +264,7 @@ textarea.form-control.complaints-findings-input {
     }
 
 
-/* =========================================
-   DETAILS: ATTACHMENTS
-   ========================================= */
+/* details: attachments */
 
 .complaints-attachment {
     height: 100%;
@@ -336,9 +330,7 @@ textarea.form-control.complaints-findings-input {
 }
 
 
-/* =========================================
-   RESPONSIVE
-   ========================================= */
+/* responsive */
 
 @media (max-width: 991px) {
 
@@ -403,9 +395,7 @@ textarea.form-control.complaints-findings-input {
 }
 
 
-/* =========================================
-   PRINT (Details > Print button)
-   ========================================= */
+/* print */
 
 @media print {
 
