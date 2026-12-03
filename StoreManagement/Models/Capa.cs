@@ -121,6 +121,12 @@ namespace IsseERP.Models
         [JsonIgnore]
         public DateTime? LastSentBackDate { get; set; }
 
+        // When the current response was submitted. There's no column for it on the
+        // header, so the list fills it in from the latest "Submit Response" log entry.
+        // Blank while the CAR is still awaiting a response (including after QA sends it back).
+        [JsonIgnore]
+        public DateTime? ResponseDate { get; set; }
+
         [JsonIgnore]
         public DateTime? ResponseDueDate
         {

@@ -49,6 +49,15 @@ namespace IsseERP.Controllers
                     report.LastSentBackDate = lastRound.SentBackDate;
             }
 
+            // Only CARs that currently hold a response get a date; one still awaiting
+            // a response (new, or sent back) shows none even if an earlier round had one.
+            var responseDates = await _capaService.GetLatestResponseDates();
+            foreach (var report in reports.Where(r => r.StatusKey == "verify" || r.StatusKey == "closed"))
+            {
+                if (!string.IsNullOrWhiteSpace(report.ReportNumber) && responseDates.TryGetValue(report.ReportNumber, out var respondedOn))
+                    report.ResponseDate = respondedOn;
+            }
+
             return View(reports);
         }
 
@@ -66,7 +75,15 @@ namespace IsseERP.Controllers
             ViewBag.Item = items;
             ViewBag.Truck = truckers;
             ViewBag.Vendor = vendors;
-            ViewBag.DcSites = warehouse;
+            // DC Site dropdown + recipients come only from the CAR Recipients workbook (CarDcSiteRecipients).
+            ViewBag.DcSites = CarDcSiteRecipients.Sites;
+            ViewBag.DcSiteRecipients = CarDcSiteRecipients.Sites.ToDictionary(
+                s => s.Site,
+                s => s.Groups.Select(g => new
+                {
+                    name = g.Name,
+                    recipients = g.Recipients.Select(r => new { name = r.Name, email = r.Email })
+                }));
             ViewBag.Capa = department;
             ViewBag.UOM = uomList;
 
@@ -217,6 +234,24 @@ namespace IsseERP.Controllers
                         });
                     }
                     model.CarClassificationOtherText = emails;
+                }
+
+                // DC Site: the recipients ticked in the warehouse modal, stored in RefEmail.
+                if (model.CarClassificationType == "DCSite")
+                {
+                    string emails = CapaEmailList.Normalize(model.CarClassificationRefEmail, out var invalidEmails);
+                    if (invalidEmails.Count > 0 || emails.Length == 0)
+                    {
+                        Response.StatusCode = 400;
+                        return Json(new
+                        {
+                            success = false,
+                            message = invalidEmails.Count > 0
+                                ? "Invalid email address: " + string.Join(", ", invalidEmails)
+                                : "Select at least one recipient for the DC Site."
+                        });
+                    }
+                    model.CarClassificationRefEmail = emails;
                 }
 
                 // 1. GENERATE REPORT NUMBER ON THE SERVER

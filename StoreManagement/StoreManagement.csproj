@@ -200,6 +200,7 @@
     <Compile Include="Models\Capa.cs" />
     <Compile Include="Models\CapaLog.cs" />
     <Compile Include="Models\CapaLookups.cs" />
+    <Compile Include="Models\CarDcSiteRecipients.cs" />
     <Compile Include="Models\City.cs" />
     <Compile Include="Repositories\ComplaintReportRepository.cs" />
     <Compile Include="Models\DashboardViewModel.cs" />

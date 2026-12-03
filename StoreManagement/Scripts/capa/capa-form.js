@@ -61,6 +61,7 @@ function handleCarClassificationChange() {
 	const otherInput = document.getElementById('carOtherText');
 
 	[supplierSelect, truckerSelect, dcSiteSelect, otherInput].forEach(el => el.classList.add('d-none'));
+	document.getElementById('carDcRecipients').classList.add('d-none');
 
 	const refNoHint = document.getElementById('refNoOptionalHint');
 	const removeReadonly = document.getElementById('removeReadonly');
@@ -97,6 +98,7 @@ function handleCarClassificationChange() {
 	}
 	else if (type === 'DCSite') {
 		dcSiteSelect.classList.remove('d-none');
+		renderDcRecipientsSummary();
 		tempRefNoHint.classList.add('d-none');
 		removeReadonly.style = 'background-color:#f4e2e0';
         removeReadonly.readOnly = true;
@@ -110,6 +112,140 @@ function handleCarClassificationChange() {
 	}
 	else otherInput.classList.remove('d-none'); // LLII / Others
 }
+
+/* ---------- DC Site: pick a warehouse, then tick its CAR recipients in a modal ---------- */
+// Emails ticked for the chosen warehouse. Sent as CarClassificationRefEmail.
+let dcSelectedEmails = [];
+
+function getDcSiteOption() {
+	const sel = document.getElementById('carDcSiteSelect');
+	return sel && sel.selectedIndex > 0 ? sel.options[sel.selectedIndex] : null;
+}
+
+// The site's groups from the CAR Recipients workbook (keyed by site name).
+function getDcSiteGroups(opt) {
+	const lists = (window.CAPA_CONFIG && window.CAPA_CONFIG.dcSiteRecipients) || {};
+	return lists[opt.value] || [];
+}
+
+function handleDcSiteChange() {
+	dcSelectedEmails = [];
+	renderDcRecipientsSummary();
+	if (getDcSiteOption()) openDcRecipientsModal(true);
+}
+
+function openDcRecipientsModal(isNewPick) {
+	const opt = getDcSiteOption();
+	if (!opt) return;
+	const groups = getDcSiteGroups(opt);
+	// A fresh pick starts with everyone ticked; editing keeps the current ticks.
+	const ticked = new Set((isNewPick === true ? groups.flatMap(g => g.recipients.map(r => r.email)) : dcSelectedEmails)
+		.map(e => e.toLowerCase()));
+
+	document.getElementById('dcRecipientsModalName').textContent = opt.dataset.name + ' — CAR Recipients';
+	const body = document.getElementById('dcRecipientsBody');
+	body.innerHTML = groups.length ? groups.map((g, gi) => `
+		<fieldset class="capa-dc-group">
+			<legend class="capa-dc-group-title">
+				<label class="capa-dc-check">
+					<input type="checkbox" class="dc-group-toggle" data-group="${gi}">
+					<span>${escapeChipText(g.name)}</span>
+				</label>
+				<span class="capa-dc-group-count">${g.recipients.length}</span>
+			</legend>
+			${g.recipients.map(r => `
+				<label class="capa-dc-check capa-dc-person">
+					<input type="checkbox" class="dc-recipient" data-group="${gi}" value="${escapeChipText(r.email)}" ${ticked.has(r.email.toLowerCase()) ? 'checked' : ''}>
+					<span class="capa-dc-person-name">${escapeChipText(r.name)}</span>
+					<span class="capa-dc-person-email">${escapeChipText(r.email)}</span>
+				</label>`).join('')}
+		</fieldset>`).join('')
+		: '<p class="capa-modal-info">No recipient list is set up for this warehouse.</p>';
+
+	body.querySelectorAll('.dc-group-toggle').forEach(t => t.addEventListener('change', () => {
+		const emails = Array.from(body.querySelectorAll(`.dc-recipient[data-group="${t.dataset.group}"]`)).map(cb => cb.value);
+		setDcRecipientsChecked(emails, t.checked);
+	}));
+	body.querySelectorAll('.dc-recipient').forEach(cb => cb.addEventListener('change', () => setDcRecipientsChecked([cb.value], cb.checked)));
+
+	updateDcModalState();
+	document.getElementById('dcRecipientsModal').classList.add('is-open');
+}
+
+// The same person can sit in several groups (e.g. QA): ticking one copy ticks them all.
+function setDcRecipientsChecked(emails, checked) {
+	const keys = new Set(emails.map(e => e.toLowerCase()));
+	document.querySelectorAll('#dcRecipientsBody .dc-recipient').forEach(cb => {
+		if (keys.has(cb.value.toLowerCase())) cb.checked = checked;
+	});
+	updateDcModalState();
+}
+
+function updateDcModalState() {
+	const body = document.getElementById('dcRecipientsBody');
+	const boxes = Array.from(body.querySelectorAll('.dc-recipient'));
+	body.querySelectorAll('.dc-group-toggle').forEach(t => {
+		const members = boxes.filter(cb => cb.dataset.group === t.dataset.group);
+		const on = members.filter(cb => cb.checked).length;
+		t.checked = on === members.length && on > 0;
+		t.indeterminate = on > 0 && on < members.length;
+	});
+	const unique = new Set(boxes.filter(cb => cb.checked).map(cb => cb.value.toLowerCase()));
+	const all = document.getElementById('dcRecipientsAll');
+	all.checked = boxes.length > 0 && boxes.every(cb => cb.checked);
+	all.indeterminate = unique.size > 0 && !all.checked;
+	all.disabled = boxes.length === 0;
+	document.getElementById('dcRecipientsSelectedCount').textContent = `${unique.size} selected`;
+}
+
+function toggleAllDcRecipients(checked) {
+	document.querySelectorAll('#dcRecipientsBody .dc-recipient').forEach(cb => { cb.checked = checked; });
+	updateDcModalState();
+}
+
+function closeDcRecipientsModal(apply) {
+	if (apply) {
+		const seen = new Set();
+		const picked = [];
+		document.querySelectorAll('#dcRecipientsBody .dc-recipient:checked').forEach(cb => {
+			const key = cb.value.toLowerCase();
+			if (!seen.has(key)) { seen.add(key); picked.push(cb.value); }
+		});
+		if (!picked.length) {
+			Swal.fire({ icon: 'warning', title: 'No recipients', text: 'Tick at least one person to send the CAR to.' });
+			return;
+		}
+		dcSelectedEmails = picked;
+	}
+	document.getElementById('dcRecipientsModal').classList.remove('is-open');
+	renderDcRecipientsSummary();
+}
+
+function renderDcRecipientsSummary() {
+	const wrap = document.getElementById('carDcRecipients');
+	const opt = getDcSiteOption();
+	const isDc = (document.querySelector('input[name="car_classification_type"]:checked') || {}).value === 'DCSite';
+	wrap.classList.toggle('d-none', !isDc || !opt);
+	if (!opt) return;
+	const count = dcSelectedEmails.length;
+	document.getElementById('carDcRecipientsCount').textContent = count
+		? `${count} recipient${count === 1 ? '' : 's'}`
+		: 'No recipients selected';
+	wrap.classList.toggle('is-empty', count === 0);
+	document.getElementById('carDcRecipientsList').innerHTML = dcSelectedEmails
+		.map(e => `<span class="capa-chip"><span class="capa-chip-label">${escapeChipText(e)}</span></span>`).join('');
+}
+
+function resetDcRecipients() {
+	dcSelectedEmails = [];
+	document.getElementById('dcRecipientsModal').classList.remove('is-open');
+	renderDcRecipientsSummary();
+}
+
+document.addEventListener('keydown', e => {
+	const modal = document.getElementById('dcRecipientsModal');
+	if (e.key === 'Escape' && modal && modal.classList.contains('is-open')) closeDcRecipientsModal(false);
+});
 
 /* ---------- LLII / Others: one or more emails, comma or semicolon separated ---------- */
 const EMAIL_PATTERN = /^[^\s@;,<>]+@[^\s@;,<>]+\.[^\s@;,<>]+$/;
@@ -251,7 +387,8 @@ function getCarClassificationPayload() {
 			CarClassificationType: type,
 			CarClassificationRefId: select.value || null,
 			CarClassificationRefName: opt ? opt.dataset.name : null,
-			CarClassificationRefEmail: opt ? opt.dataset.email : null,
+			// DC Site goes to the people ticked in the recipients modal.
+			CarClassificationRefEmail: type === 'DCSite' ? dcSelectedEmails.join(',') : (opt ? opt.dataset.email : null),
 			CarClassificationOtherText: null
 		};
 	}
@@ -483,6 +620,13 @@ function getRequiredFieldChecks() {
 			},
 			label: 'CAR Classification detail (Supplier / Trucker)'
 		},
+		{
+			test: () => {
+				const car = document.querySelector('input[name="car_classification_type"]:checked');
+				return !car || car.value !== 'DCSite' || (!!getDcSiteOption() && dcSelectedEmails.length > 0);
+			},
+			label: 'DC Site warehouse and recipients'
+		},
 		//{ test: () => !!document.querySelector('input[name="stock_event"]:checked'), label: 'Stock Movement (SA OUT / OUT RIGHT)' }
 	];
 
@@ -659,6 +803,7 @@ function clearForm() {
 		});
 		document.getElementById('carOtherText').classList.add('d-none');
 		resetCarEmails();
+		resetDcRecipients();
 		document.getElementById('externalAuditSubWrap').classList.add('d-none');
 		document.getElementById('submitStatus').textContent = '';
 		document.getElementById('submitStatus').className = 'me-auto small fw-semibold';

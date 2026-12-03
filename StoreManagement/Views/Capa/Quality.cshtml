@@ -1,5 +1,5 @@
 
-<link href="~/Content/capa/capa.css" rel="stylesheet" />
+<link href="@Url.Content("~/Content/capa/capa.css")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/capa/capa.css")).Ticks" rel="stylesheet" />
 
 <div class="main-list-page">
 
@@ -208,11 +208,11 @@
                                     <input class="form-check-input" type="radio" name="car_classification_type" id="carTrucker" value="Trucker" onchange="handleCarClassificationChange()" required>
                                     <label class="form-check-label" for="carTrucker">Trucker</label>
                                 </div>
-                                @* DC Site classification hidden.
+                                 @*DC Site classification hidden.*@
                                 <div class="form-check">
                                     <input class="form-check-input" type="radio" name="car_classification_type" id="carDcSite" value="DCSite" onchange="handleCarClassificationChange()" required>
                                     <label class="form-check-label" for="carDcSite">DC Site</label>
-                                </div>*@
+                                </div>
 
                             </div>
                             <div id="carClassificationDetail" class="main-form-group mt-2">
@@ -230,14 +230,23 @@
                                         <option value="@t.TruckID" data-name="@t.TruckerName" data-email="@t.EmailAddress">@t.TruckerName (@t.EmailAddress)</option>
                                     }
                                 </select>
-                                <select id="carDcSiteSelect" class="form-control d-none" required>
-                                    <option value="" disabled selected>Select DC Site&hellip;</option>
+                                <select id="carDcSiteSelect" class="form-control d-none" required onchange="handleDcSiteChange()">
+                                    <option value="" disabled selected>Select Warehouse&hellip;</option>
                                     @foreach (var dc in ViewBag.DcSites)
                                     {
-                                        var dcEmail = (dc.ExternalCode ?? "").ToString().ToLower() + "@leadlogistics.com.ph";
-                                        <option value="@dc.ExternalCode" data-name="@dc.WarehouseName" data-email="@dcEmail">@dc.WarehouseName (@dcEmail)</option>
+                                        <option value="@dc.Site" data-name="@dc.Site">@dc.Site</option>
                                     }
                                 </select>
+                                @* DC Site: recipients ticked in the modal, shown as a summary. *@
+                                <div id="carDcRecipients" class="capa-dc-recipients d-none">
+                                    <div class="capa-dc-recipients-head">
+                                        <span id="carDcRecipientsCount" class="capa-dc-recipients-count"></span>
+                                        <button type="button" class="capa-dc-recipients-edit" onclick="openDcRecipientsModal()">
+                                            <i class="fa fa-pencil"></i> Edit recipients
+                                        </button>
+                                    </div>
+                                    <div id="carDcRecipientsList" class="capa-dc-recipients-list"></div>
+                                </div>
                                 @* LLII / Others: email recipients as chips. *@
                                 <div id="carOtherText" class="capa-email-field d-none">
                                     <div class="capa-chip-input" data-list="to">
@@ -273,6 +282,30 @@
     </div>
 </div>
 
+@* DC Site recipients picker: opens when a warehouse is chosen under CAR Classification > DC Site. *@
+<div class="capa-modal-overlay" id="dcRecipientsModal" role="dialog" aria-modal="true" aria-labelledby="dcRecipientsModalTitle">
+    <div class="capa-modal capa-dc-modal">
+        <div class="capa-modal-header">
+            <h5 class="capa-modal-title" id="dcRecipientsModalTitle"><i class="fa fa-envelope"></i> <span id="dcRecipientsModalName">CAR Recipients</span></h5>
+            <button type="button" class="capa-modal-close" onclick="closeDcRecipientsModal(false)" aria-label="Close">&times;</button>
+        </div>
+        <div class="capa-dc-modal-tools">
+            <label class="capa-dc-check capa-dc-check-all">
+                <input type="checkbox" id="dcRecipientsAll" onchange="toggleAllDcRecipients(this.checked)">
+                <span>Select all</span>
+            </label>
+            <span id="dcRecipientsSelectedCount" class="capa-modal-info"></span>
+        </div>
+        <div class="capa-modal-body" id="dcRecipientsBody"></div>
+        <div class="capa-modal-footer">
+            <button type="button" class="btn main-form-cancel-btn" onclick="closeDcRecipientsModal(false)">Cancel</button>
+            <button type="button" class="btn main-form-save-btn" onclick="closeDcRecipientsModal(true)">
+                <i class="fa fa-check"></i> Use selected
+            </button>
+        </div>
+    </div>
+</div>
+
 
 <script src="@Url.Content("~/Scripts/capa/quality.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/capa/quality.js")).Ticks"></script>
 
@@ -282,6 +315,7 @@
 		itemCatalogUrl: '@Url.Action("Catalog", "Capa")',
 		defectCatalogUrl: '@Url.Action("DefectCatalog", "Capa")',
 		vendorItemListUrl: '@Url.Action("VendorItemList", "Capa")',
+		dcSiteRecipients: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.DcSiteRecipients)),
 		saveCapaReportUrl: '@Url.Action("SaveCapaReport", "Capa")',
 		capaStatusUrl: '@Url.Action("CapaStatus", "Capa")'
 	};

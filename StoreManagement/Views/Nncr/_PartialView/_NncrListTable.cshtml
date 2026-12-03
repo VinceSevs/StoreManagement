@@ -17,6 +17,18 @@
 
             <thead>
                 <tr>
+                    <th class="sortable" data-column="status" data-sort-col="0">
+                        <div class="th-content">
+                            <span class="th-label">STATUS</span>
+                            <button type="button" class="btn main-column-sort" aria-label="Sort by Status" tabindex="-1"><i class="fa fa-sort sort-icon"></i></button>
+                        </div>
+                    </th>
+                    <th class="sortable" data-column="number" data-sort-col="1">
+                        <div class="th-content">
+                            <span class="th-label">NNCR NO.</span>
+                            <button type="button" class="btn main-column-sort" aria-label="Sort by NNCR No." tabindex="-1"><i class="fa fa-sort sort-icon"></i></button>
+                        </div>
+                    </th>
                     <th class="sortable" data-column="date" data-sort-key="date">
                         <div class="th-content">
                             <span class="th-label">DATE OF INCIDENT</span>
@@ -29,42 +41,32 @@
                             <button type="button" class="btn main-column-sort" aria-label="Sort by Due Date" tabindex="-1"><i class="fa fa-sort sort-icon"></i></button>
                         </div>
                     </th>
-                    <th class="sortable" data-column="number" data-sort-col="2">
-                        <div class="th-content">
-                            <span class="th-label">NNCR NO.</span>
-                            <button type="button" class="btn main-column-sort" aria-label="Sort by NNCR No." tabindex="-1"><i class="fa fa-sort sort-icon"></i></button>
-                        </div>
-                    </th>
-                    <th class="sortable" data-column="supplier" data-sort-col="3">
+
+                    <th class="sortable" data-column="supplier" data-sort-col="4">
                         <div class="th-content">
                             <span class="th-label">SUPPLIER</span>
                             <button type="button" class="btn main-column-sort" aria-label="Sort by Supplier" tabindex="-1"><i class="fa fa-sort sort-icon"></i></button>
                         </div>
                     </th>
-                    <th class="sortable" data-column="warehouse" data-sort-col="4">
+                    <th class="sortable" data-column="warehouse" data-sort-col="5">
                         <div class="th-content">
                             <span class="th-label">SITE WAREHOUSE</span>
                             <button type="button" class="btn main-column-sort" aria-label="Sort by Site Warehouse" tabindex="-1"><i class="fa fa-sort sort-icon"></i></button>
                         </div>
                     </th>
-                    <th class="sortable" data-column="type" data-sort-col="5">
+                    <th class="sortable" data-column="type" data-sort-col="6">
                         <div class="th-content">
                             <span class="th-label">TYPE OF NON-CONFORMANCE</span>
                             <button type="button" class="btn main-column-sort" aria-label="Sort by Type of Non-conformance" tabindex="-1"><i class="fa fa-sort sort-icon"></i></button>
                         </div>
                     </th>
-                    <th class="sortable" data-column="interception" data-sort-col="6">
+                    <th class="sortable" data-column="interception" data-sort-col="7">
                         <div class="th-content">
                             <span class="th-label">INTERCEPTION</span>
                             <button type="button" class="btn main-column-sort" aria-label="Sort by Interception" tabindex="-1"><i class="fa fa-sort sort-icon"></i></button>
                         </div>
                     </th>
-                    <th class="sortable" data-column="status" data-sort-col="7">
-                        <div class="th-content">
-                            <span class="th-label">STATUS</span>
-                            <button type="button" class="btn main-column-sort" aria-label="Sort by Status" tabindex="-1"><i class="fa fa-sort sort-icon"></i></button>
-                        </div>
-                    </th>
+
                     <th class="actions-column main-actions-sticky" data-column="actions">ACTIONS</th>
                 </tr>
             </thead>
@@ -98,40 +100,41 @@
                             + (nncr.IsOverdue ? " is-overdue" : "")
                             + (nncr.IsDueSoon ? " is-due-soon" : "");
 
-                        <tr class="@rowClass"
-                            data-index="@i"
-                            data-status="@nncr.StatusKey"
-                            data-supplier="@(nncr.SupplierName ?? "")"
-                            data-date="@(nncr.DateOfIncident.HasValue ? nncr.DateOfIncident.Value.ToString("yyyy-MM-dd") : "")"
-                            data-due="@(nncr.DueDate.HasValue ? nncr.DueDate.Value.ToString("yyyy-MM-dd") : "")"
-                            data-search="@searchText"
-                            data-href="@statusUrl">
-                            <td data-column="date" class="nncr-date-cell">@(nncr.DateOfIncident.HasValue ? nncr.DateOfIncident.Value.ToString("MMM dd, yyyy") : "—")</td>
-                            <td data-column="due">
-                                <div class="nncr-due-line">
-                                    @if (nncr.IsOverdue || nncr.IsDueSoon)
-                                    {
-                                        <i class="fa fa-exclamation-triangle nncr-due-icon" title="@nncr.DueText" aria-label="@nncr.DueText"></i>
-                                    }
-                                    <span>@(nncr.DueDate.HasValue ? nncr.DueDate.Value.ToString("MMM dd, yyyy") : "—")</span>
-                                </div>
-                                @if (!string.IsNullOrEmpty(nncr.DueText))
-                                {
-                                    <div class="nncr-due-text @(nncr.IsOverdue ? "is-overdue" : nncr.IsDueSoon ? "is-due-soon" : "")">@nncr.DueText</div>
-                                }
-                            </td>
-                            <td data-column="number"><a href="@statusUrl" class="main-chip nncr-no-link">@dashIfEmpty(nncr.ReportNumber)</a></td>
-                            <td data-column="supplier"><div class="nncr-cell-text" title="@(nncr.SupplierName ?? "")">@dashIfEmpty(nncr.SupplierName)</div></td>
-                            <td data-column="warehouse"><div class="nncr-cell-text" title="@(nncr.SiteWarehouseName ?? "")">@dashIfEmpty(nncr.SiteWarehouseName)</div></td>
-                            <td data-column="type"><div class="nncr-cell-text" title="@types">@types</div></td>
-                            <td data-column="interception"><div class="nncr-cell-text" title="@interceptions">@interceptions</div></td>
-                            <td data-column="status">
-                                <span class="main-badge @statusTone(nncr.StatusKey)"><i class="fa fa-circle"></i>@dashIfEmpty(nncr.StatusLabel)</span>
-                            </td>
-                            <td data-column="actions" class="actions-column main-actions-sticky">
-                                <a href="@statusUrl" class="btn btn-primary btn-sm" title="View NNCR" aria-label="View NNCR">View</a>
-                            </td>
-                        </tr>
+            <tr class="@rowClass"
+                data-index="@i"
+                data-status="@nncr.StatusKey"
+                data-supplier="@(nncr.SupplierName ?? "")"
+                data-date="@(nncr.DateOfIncident.HasValue ? nncr.DateOfIncident.Value.ToString("yyyy-MM-dd") : "")"
+                data-due="@(nncr.DueDate.HasValue ? nncr.DueDate.Value.ToString("yyyy-MM-dd") : "")"
+                data-search="@searchText"
+                data-href="@statusUrl">
+                <td data-column="status">
+                    <span class="main-badge @statusTone(nncr.StatusKey)"><i class="fa fa-circle"></i>@dashIfEmpty(nncr.StatusLabel)</span>
+                </td>
+                <td data-column="number"><a href="@statusUrl" class="main-chip nncr-no-link">@dashIfEmpty(nncr.ReportNumber)</a></td>
+                <td data-column="date" class="nncr-date-cell">@(nncr.DateOfIncident.HasValue ? nncr.DateOfIncident.Value.ToString("MMM dd, yyyy") : "—")</td>
+                <td data-column="due">
+                    <div class="nncr-due-line">
+                        @if (nncr.IsOverdue || nncr.IsDueSoon)
+                        {
+                            <i class="fa fa-exclamation-triangle nncr-due-icon" title="@nncr.DueText" aria-label="@nncr.DueText"></i>
+                        }
+                        <span>@(nncr.DueDate.HasValue ? nncr.DueDate.Value.ToString("MMM dd, yyyy") : "—")</span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(nncr.DueText))
+                    {
+                        <div class="nncr-due-text @(nncr.IsOverdue ? "is-overdue" : nncr.IsDueSoon ? "is-due-soon" : "")">@nncr.DueText</div>
+                    }
+                </td>
+
+                <td data-column="supplier"><div class="nncr-cell-text" title="@(nncr.SupplierName ?? "")">@dashIfEmpty(nncr.SupplierName)</div></td>
+                <td data-column="warehouse"><div class="nncr-cell-text" title="@(nncr.SiteWarehouseName ?? "")">@dashIfEmpty(nncr.SiteWarehouseName)</div></td>
+                <td data-column="type"><div class="nncr-cell-text" title="@types">@types</div></td>
+                <td data-column="interception"><div class="nncr-cell-text" title="@interceptions">@interceptions</div></td>
+                <td data-column="actions" class="actions-column main-actions-sticky">
+                    <a href="@statusUrl" class="btn btn-primary btn-sm" title="View NNCR" aria-label="View NNCR">View</a>
+                </td>
+            </tr>
                     }
                     <tr id="nncrNoMatchRow" class="main-empty-row d-none">
                         <td colspan="9">

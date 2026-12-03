@@ -262,6 +262,42 @@ namespace IsseERP.Services
             return report;
         }
 
+        // Latest response date per CAR number. The header has no column for it, but
+        // every submitted response writes a "Submit Response" log entry worded
+        // "<respondent> submitted a response to CAR-00001", stamped with LogDate.
+        public async Task<Dictionary<string, DateTime>> GetLatestResponseDates()
+        {
+            const string marker = " submitted a response to ";
+            const string query = @"
+                SELECT LogDescription, LogDate
+                FROM tbl_QualityIncidentLog
+                WHERE LogType = 'Submit Response'";
+
+            var result = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+            using (SqlConnection conn = new SqlConnection(connectionString))
+            using (SqlCommand cmd = new SqlCommand(query, conn))
+            {
+                await conn.OpenAsync();
+                using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
+                {
+                    while (await reader.ReadAsync())
+                    {
+                        string description = reader["LogDescription"] as string;
+                        if (!(reader["LogDate"] is DateTime logDate) || string.IsNullOrEmpty(description)) continue;
+
+                        int at = description.LastIndexOf(marker, StringComparison.OrdinalIgnoreCase);
+                        if (at < 0) continue;
+                        string reportNumber = description.Substring(at + marker.Length).Trim();
+                        if (reportNumber.Length == 0) continue;
+
+                        if (!result.TryGetValue(reportNumber, out var existing) || logDate > existing)
+                            result[reportNumber] = logDate;
+                    }
+                }
+            }
+            return result;
+        }
+
         private async Task<Dictionary<int, List<CapaItemModel>>> GetItemsGroupedByEventId(IEnumerable<int> eventIds)
         {
             var result = new Dictionary<int, List<CapaItemModel>>();

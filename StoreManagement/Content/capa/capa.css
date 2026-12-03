@@ -1409,3 +1409,167 @@
         box-shadow: none !important;
     }
 }
+
+/* DC Site recipients: summary under the warehouse dropdown */
+.capa-dc-recipients {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #fafafa;
+}
+
+    .capa-dc-recipients.is-empty {
+        border-color: #dc2626;
+    }
+
+.capa-dc-recipients-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.capa-dc-recipients-count {
+    color: #374151;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.capa-dc-recipients.is-empty .capa-dc-recipients-count {
+    color: #b91c1c;
+}
+
+.capa-dc-recipients-edit {
+    padding: 2px 8px;
+    border: 1px solid var(--main-red);
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--main-red);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    .capa-dc-recipients-edit:hover {
+        background: var(--main-red);
+        color: #ffffff;
+    }
+
+    .capa-dc-recipients-edit:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--main-red-ring);
+    }
+
+.capa-dc-recipients-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 120px;
+    margin-top: 6px;
+    overflow-y: auto;
+}
+
+    .capa-dc-recipients-list:empty {
+        display: none;
+    }
+
+    .capa-dc-recipients-list .capa-chip {
+        padding-right: 10px;
+    }
+
+/* DC Site recipients modal (small) */
+.capa-dc-modal {
+    max-width: 520px;
+}
+
+.capa-dc-modal-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 18px;
+    border-bottom: 1px solid #e5e7eb;
+    background: #fafafa;
+}
+
+.capa-dc-group {
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+}
+
+    .capa-dc-group:last-child {
+        margin-bottom: 0;
+    }
+
+.capa-dc-group-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 0 0 4px;
+    padding: 4px 0;
+    border-bottom: 1px solid #f0f0f0;
+    float: none;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--main-red);
+}
+
+.capa-dc-group-count {
+    min-width: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--main-red-bg-soft);
+    color: var(--main-red);
+    font-size: 11px;
+    text-align: center;
+}
+
+.capa-dc-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+    .capa-dc-check input {
+        flex: 0 0 auto;
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--main-red);
+    }
+
+.capa-dc-person {
+    flex-wrap: wrap;
+    padding: 5px 6px 5px 22px;
+    border-radius: 6px;
+    font-weight: 400;
+}
+
+    .capa-dc-person:hover {
+        background: var(--main-red-bg-soft);
+    }
+
+.capa-dc-person-name {
+    color: #222222;
+    font-size: 13px;
+}
+
+.capa-dc-person-email {
+    margin-left: auto;
+    color: #6b7280;
+    font-size: 12px;
+    word-break: break-all;
+}
+
+@media (max-width: 480px) {
+    .capa-dc-person-email {
+        flex-basis: 100%;
+        margin-left: 24px;
+    }
+}

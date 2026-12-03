@@ -61,35 +61,38 @@
     function toggleDateIssuedSort() {
         sortRowsByColumn(1, 'dateIssuedSortIcon', function (row) { return row.getAttribute('data-created') || ''; });
     }
+    function toggleResponseDateSort() {
+        sortRowsByColumn(2, 'responseDateSortIcon', function (row) { return row.getAttribute('data-responded') || ''; });
+    }
     function toggleCarNoSort() {
-        sortRowsByColumn(2, 'carNoSortIcon', cellText(2));
+        sortRowsByColumn(3, 'carNoSortIcon', cellText(3));
     }
     function toggleStockMovementSort() {
-        sortRowsByColumn(3, 'stockMovementSortIcon', cellText(3));
+        sortRowsByColumn(4, 'stockMovementSortIcon', cellText(4));
     }
     function toggleItemCodeSort() {
-        sortRowsByColumn(4, 'itemCodeSortIcon', cellText(4));
+        sortRowsByColumn(5, 'itemCodeSortIcon', cellText(5));
     }
     function toggleDescriptionSort() {
-        sortRowsByColumn(5, 'descriptionSortIcon', cellText(5));
+        sortRowsByColumn(6, 'descriptionSortIcon', cellText(6));
     }
     function toggleUTDSort() {
-        sortRowsByColumn(6, 'utdSortIcon', cellText(6));
+        sortRowsByColumn(7, 'utdSortIcon', cellText(7));
     }
     function toggleUOMSort() {
-        sortRowsByColumn(7, 'uomSortIcon', cellText(7));
+        sortRowsByColumn(8, 'uomSortIcon', cellText(8));
     }
     function toggleQuantitySort() {
-        sortRowsByColumn(8, 'quantitySortIcon', cellText(8));
+        sortRowsByColumn(9, 'quantitySortIcon', cellText(9));
     }
     function toggleNatureOfDefectSort() {
-        sortRowsByColumn(9, 'natureOfDefectSortIcon', cellText(9));
+        sortRowsByColumn(10, 'natureOfDefectSortIcon', cellText(10));
     }
 	function toggleSiteWarehouseSort() {
-		sortRowsByColumn(10, 'siteWarehouseIcon', cellText(10));
+		sortRowsByColumn(11, 'siteWarehouseIcon', cellText(11));
 	}
     function toggleCarClassificationSort() {
-        sortRowsByColumn(11, 'carClassificationSortIcon', cellText(11));
+        sortRowsByColumn(12, 'carClassificationSortIcon', cellText(12));
     }
 
 	function applyFilters() {
@@ -302,26 +305,28 @@
 			return;
 		}
 
-		const headers = ['Status', 'Date Created', 'Car No.', 'Stock Movement', 'Item Code', 'Description', 'UTD', 'UOM', 'Quantity', 'Nature of Defect', 'Site Warehouse', 'Car Classification'];
+		const headers = ['Status', 'Date Created', 'Response Date', 'Car No.', 'Issued By', 'Stock Movement', 'Item Code', 'Description', 'UTD', 'UOM', 'Quantity', 'Nature of Defect', 'Site Warehouse', 'Car Classification'];
 		const rows = [];
 
 		matchingRows.forEach(function (row) {
 			const status = row.cells[0].textContent.trim();
 			const dateCreated = row.cells[1].textContent.trim();
-			const reportNumber = row.getAttribute('data-report-number') || row.cells[2].textContent.trim();
-			const stockMovement = row.cells[3].textContent.trim();
-			const warehouse = row.cells[10].textContent.trim() === '-' ? '' : row.cells[10].textContent.trim();
-			const carClassification = row.cells[11].textContent.trim();
+			const responseDate = row.cells[2].textContent.trim() === '-' ? '' : row.cells[2].textContent.trim();
+			const reportNumber = row.getAttribute('data-report-number') || row.cells[3].textContent.trim();
+			const issuedBy = (row.getAttribute('data-issued-by') || '').trim();
+			const stockMovement = row.cells[4].textContent.trim();
+			const warehouse = row.cells[11].textContent.trim() === '-' ? '' : row.cells[11].textContent.trim();
+			const carClassification = row.cells[12].textContent.trim();
 
 			const items = ITEMS_BY_CAR[reportNumber] || [];
 			if (items.length === 0) {
-				rows.push([status, dateCreated, reportNumber, stockMovement, '', '', '', '', '', '', warehouse, carClassification]);
+				rows.push([status, dateCreated, responseDate, reportNumber, issuedBy, stockMovement, '', '', '', '', '', '', warehouse, carClassification]);
 				return;
 			}
 
 			items.forEach(function (item) {
 				rows.push([
-					status, dateCreated, reportNumber, stockMovement,
+					status, dateCreated, responseDate, reportNumber, issuedBy, stockMovement,
 					item.itemCode, item.itemDescription, item.utd, item.uom, item.quantity, item.defectName, warehouse,
 					carClassification
 				]);
@@ -329,7 +334,7 @@
 		});
 
 		const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-		worksheet['!cols'] = [{ wch: 22 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 28 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 28 }, { wch: 14 }, { wch: 18 } ];
+		worksheet['!cols'] = [{ wch: 22 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 24 }, { wch: 16 }, { wch: 14 }, { wch: 28 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 28 }, { wch: 14 }, { wch: 18 } ];
 
 		const workbook = XLSX.utils.book_new();
 		XLSX.utils.book_append_sheet(workbook, worksheet, 'CAR Reports');
